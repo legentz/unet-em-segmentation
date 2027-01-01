@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neuron membrane segmentation</title>
+<meta name="description" content="Move a lens over electron microscopy slices of a fruit fly nervous system and see what a U-Net finds.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b1f4b'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23ff4f93' stroke-width='5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700&family=Red+Hat+Text:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="band hero">
+  <div class="intro">
+    <h1>Every cell has an outline. Find it.</h1>
+    <p>This is a slice of a fruit fly larva's nervous system, 2 microns wide, seen by an electron microscope.
+      A U-Net marks the membranes. Move the lens to see each cell it separates.</p>
+
+    <div class="control">
+      <label for="threshold">Membrane threshold <output id="threshold-value"></output></label>
+      <input id="threshold" type="range" min="0.05" max="0.95" step="0.05">
+      <p class="hint">Raise it and thin membranes break: neighbouring cells leak into one colour.</p>
+    </div>
+    <dl class="live">
+      <div><dt>Cells found</dt><dd id="cells"></dd></div>
+      <div><dt>Largest region</dt><dd id="largest"></dd></div>
+    </dl>
+    <fieldset>
+      <legend>Inside the lens</legend>
+      <label><input type="radio" name="layer" value="skip" checked> U-Net</label>
+      <label><input type="radio" name="layer" value="truth"> Human expert</label>
+    </fieldset>
+    <label class="check"><input id="whole" type="checkbox"> Show the whole slice</label>
+  </div>
+
+  <figure class="viewer">
+    <canvas id="viewer" width="512" height="512" tabindex="0" role="img"
+      aria-label="Microscope slice with a movable lens that shows the segmentation. Use the arrow keys to move the lens."></canvas>
+    <div id="slices" class="slices" role="group" aria-label="Test slice"></div>
+  </figure>
+</header>
+
+<section class="band path">
+  <h2>Down to understand, up to draw</h2>
+  <p>The network first shrinks the image to see what is there, then grows it back to say exactly where.
+    These are real activations from one test slice: the three channels that vary most at each step.</p>
+  <div id="u" class="u" role="group" aria-label="Network stages"></div>
+  <div class="stage">
+    <div>
+      <h3 id="stage-title"></h3>
+      <p id="stage-text"></p>
+      <button id="play" type="button">Play the path</button>
+    </div>
+    <div id="maps" class="maps"></div>
+  </div>
+</section>
+
+<section class="band compare">
+  <div class="compare-text">
+    <h2>Cut the shortcuts, and little breaks</h2>
+    <p>Skip connections hand the sharp early features straight to the way back up. They are what makes a U-Net
+      a U-Net, so a second network was trained in the same way without them. Drag the divider to compare.</p>
+    <p id="verdict"></p>
+    <div id="bars" class="bars"></div>
+    <p class="hint">Scores on all 30 test slices. The Rand score asks whether pixels are grouped into the right
+      cells, so a single gap in a membrane is costly. Pixel F1 only counts overlapping membrane pixels.
+      Each network was trained once, so small differences may be chance.</p>
+  </div>
+  <figure class="wipe" id="wipe">
+    <canvas id="wipe-canvas" width="512" height="512"></canvas>
+    <span class="tag left">With shortcuts</span><span class="tag right">Without</span>
+    <input id="divider" type="range" min="0" max="100" value="50" aria-label="Divider between the two networks">
+  </figure>
+</section>
+
+<section class="band made">
+  <h2>How it is made</h2>
+  <div class="columns">
+    <div>
+      <h3>Where it comes from</h3>
+      <p>This began as a university project in 2020: an implementation of the U-Net paper, tested on the same
+        microscope images. Here it is rebuilt from scratch, with new code, a proper test on unseen slices and this page.</p>
+    </div>
+    <div>
+      <h3>How the network learns</h3>
+      <p>It sees only 25 labelled slices. Every training step cuts random pieces from them, then turns, stretches and
+        bends them, so it rarely sees the same picture twice. It answers one question for each pixel: how likely is
+        this to be membrane?</p>
+    </div>
+    <div>
+      <h3>How this demo works</h3>
+      <p>The network ran ahead of time and saved one probability map per slice. Your browser does the rest: it applies
+        the threshold, fills each enclosed area and gives it a colour. Nothing is uploaded and there is no server.</p>
+    </div>
+    <div>
+      <h3>The images</h3>
+      <p>Very thin slices of the nerve cord of a fruit fly larva, photographed with an electron microscope and outlined
+        by hand by an expert. Tracing cells like this is how scientists map the wiring of a nervous system.</p>
+    </div>
+  </div>
+  <h3>Sources and further reading</h3>
+  <ul class="links">
+    <li><a href="https://imagej.net/events/isbi-2012-segmentation-challenge">ISBI 2012 segmentation challenge</a>
+      The official page of the project behind the dataset.</li>
+    <li><a href="https://downloads.imagej.net/ISBI-2012-challenge.zip">Download the dataset</a>
+      The images and expert labels, 31 MB. For non-commercial use.</li>
+    <li><a href="https://doi.org/10.1371/journal.pbio.1000502">Cardona et al., 2010</a>
+      The study that produced the microscope images.</li>
+    <li><a href="https://doi.org/10.3389/fnana.2015.00142">Arganda-Carreras et al., 2015</a>
+      What the challenge found, and why the Rand score is the one to trust.</li>
+    <li><a href="https://arxiv.org/abs/1505.04597">Ronneberger et al., 2015</a>
+      The U-Net paper, with its <a href="https://lmb.informatik.uni-freiburg.de/people/ronneber/u-net/">project page</a>.</li>
+    <li><a href="https://github.com/legentz/unet-em-segmentation">Source code</a>
+      Training, scoring and this page.</li>
+  </ul>
+</section>
+
+<footer class="band">
+  <p>Made by <a href="https://github.com/legentz">Leandro Gentili</a>. Images by Cardona et al., 2010, for non-commercial
+    use. Code under the MIT licence.</p>
+</footer>
+<script src="demo.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "unet-em-segmentation"
+version = "0.1.0"
+description = "U-Net segmentation of neuron membranes in electron microscopy images"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = ["torch>=2.4", "numpy", "scipy", "pillow", "scikit-image"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
